@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import { toast } from "sonner";
-import { Settings, Save, Palette, Link, Clock, Activity, Bell } from "lucide-react";
+import { Settings, Save, Palette, Link, Clock, Activity, Bell, Eye, EyeOff } from "lucide-react";
 import { systemSettingsService, AdvancedSystemSettings } from "@/services/systemSettingsService";
 import { useApiOptions } from "@/hooks/useApiOptions";
 import type { ApiOption } from "@/hooks/useApiOptions";
@@ -97,6 +97,12 @@ export default function SystemSettings() {
   
   // Estado local para as configurações de API (antes de salvar)
   const [localApiOptions, setLocalApiOptions] = useState<{[key: number]: string}>({});
+
+  // Controla quais campos sensíveis (token/segredo) estão visíveis
+  const [shownSecrets, setShownSecrets] = useState<{[key: number]: boolean}>({});
+  const toggleSecret = (id: number) => {
+    setShownSecrets(prev => ({ ...prev, [id]: !prev[id] }));
+  };
 
   // Estados para configurações básicas - Switch
   const [basicSwitchSettings, setBasicSwitchSettings] = useState(() => {
@@ -1289,10 +1295,33 @@ export default function SystemSettings() {
                             <SelectItem value="producao">Produção</SelectItem>
                           </SelectContent>
                         </Select>
+                      ) : isSecretOption(option) ? (
+                        <div className="relative">
+                          <Input
+                            id={`api-option-${option.id}`}
+                            type={shownSecrets[option.id] ? 'text' : 'password'}
+                            name={option.url}
+                            value={getCurrentOptionValue(option)}
+                            onChange={(e) => handleApiOptionChange(option.id, e.target.value)}
+                            placeholder={`Digite ${option.name.toLowerCase()}`}
+                            autoComplete="new-password"
+                            className="w-full pr-10"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => toggleSecret(option.id)}
+                            aria-label={shownSecrets[option.id] ? 'Ocultar valor' : 'Mostrar valor'}
+                            title={shownSecrets[option.id] ? 'Ocultar valor' : 'Mostrar valor'}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                            tabIndex={-1}
+                          >
+                            {shownSecrets[option.id] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          </button>
+                        </div>
                       ) : (
                         <Input
                            id={`api-option-${option.id}`}
-                           type={isSecretOption(option) ? 'password' : 'text'}
+                           type="text"
                            name={option.url}
                            value={getCurrentOptionValue(option)}
                            onChange={(e) => handleApiOptionChange(option.id, e.target.value)}
