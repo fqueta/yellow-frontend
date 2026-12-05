@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "build:dev": "vite build --mode development",
+    "deploy": "vite build --outDir dist-new && rm -rf dist-old && mv dist dist-old && mv dist-new dist",
     "lint": "eslint .",
     "preview": "vite preview"
   },
