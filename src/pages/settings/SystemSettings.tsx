@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { Settings, Save, Palette, Link, Clock, Activity, Bell } from "lucide-react";
 import { systemSettingsService, AdvancedSystemSettings } from "@/services/systemSettingsService";
 import { useApiOptions } from "@/hooks/useApiOptions";
+import type { ApiOption } from "@/hooks/useApiOptions";
 import { useAuth } from "@/contexts/AuthContext";
 import { PointExpirationSettings } from "./components/PointExpirationSettings";
 import { SystemLogsPanel } from "./components/SystemLogsPanel";
@@ -330,6 +331,18 @@ export default function SystemSettings() {
   const getCurrentOptionValue = (option: any) => {
     return localApiOptions[option.id] !== undefined ? localApiOptions[option.id] : option.value;
   };
+
+  /**
+   * Opções sensíveis (tokens/segredos) devem ser renderizadas como senha
+   */
+  const isSecretOption = (option: ApiOption) => {
+    return /token|secret|segredo/i.test(`${option.url} ${option.name}`);
+  };
+
+  /**
+   * Opção de ambiente da API de Vidas usa select
+   */
+  const isAmbienteOption = (option: ApiOption) => option.url === 'clube_yellow_vidas_ambiente';
 
   /**
    * Salva configurações gerais
@@ -1244,7 +1257,7 @@ export default function SystemSettings() {
                 <span>Configurações de API</span>
               </CardTitle>
               <CardDescription>
-                Configure as opções de API do sistema, incluindo URLs, tokens e configurações do Alloyal.
+                Configure as opções de API do sistema, incluindo URLs, tokens e as credenciais do Clube Yellow Antena+.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -1263,15 +1276,31 @@ export default function SystemSettings() {
                       <Label htmlFor={`api-option-${option.id}`}>
                         {option.name}
                       </Label>
-                      <Input
-                         id={`api-option-${option.id}`}
-                         type="text"
-                         name={option.url}
-                         value={getCurrentOptionValue(option)}
-                         onChange={(e) => handleApiOptionChange(option.id, e.target.value)}
-                         placeholder={`Digite ${option.name.toLowerCase()}`}
-                         className="w-full"
-                       />
+                      {isAmbienteOption(option) ? (
+                        <Select
+                          value={getCurrentOptionValue(option) || 'producao'}
+                          onValueChange={(value) => handleApiOptionChange(option.id, value)}
+                        >
+                          <SelectTrigger id={`api-option-${option.id}`} className="w-full">
+                            <SelectValue placeholder="Selecione o ambiente" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="teste">Teste</SelectItem>
+                            <SelectItem value="producao">Produção</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Input
+                           id={`api-option-${option.id}`}
+                           type={isSecretOption(option) ? 'password' : 'text'}
+                           name={option.url}
+                           value={getCurrentOptionValue(option)}
+                           onChange={(e) => handleApiOptionChange(option.id, e.target.value)}
+                           placeholder={`Digite ${option.name.toLowerCase()}`}
+                           autoComplete="new-password"
+                           className="w-full"
+                         />
+                      )}
                       {option.obs && (
                         <p className="text-sm text-muted-foreground">
                           {option.obs}

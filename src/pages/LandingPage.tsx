@@ -41,8 +41,8 @@ const LandingPage = ({ linkLoja }: PointsStoreProps) => {
       setIsLoggingOut(false);
     }
   };
-  // Fazer requisição na API para solicitar um smartlink do clube de pontos
-  const hadleStartAlloyal = async () => {
+  // Solicita ao backend o link de entrada assinado do Clube Yellow
+  const handleOpenClubeYellow = async () => {
     setIsLoadingSmartlink(true);
     try {
       // Verificar se o usuário está logado e possui CPF
@@ -55,18 +55,18 @@ const LandingPage = ({ linkLoja }: PointsStoreProps) => {
         return;
       }
 
-      // Criar instância do GenericApiService para smartlink
-      const smartlinkService = new GenericApiService('/smartlink');
-      
-      // Fazer requisição GET para /api/v1/smartlink/{cpf_user}
-      const response = await smartlinkService.customGet(`/${user.cpf}`);
-      
+      // O CPF é obtido do usuário autenticado no servidor
+      const clubeService = new GenericApiService('/clube-yellow');
+
+      // Fazer requisição GET para /api/v1/clube-yellow/link
+      const response = await clubeService.customGet('/link');
+
       // Verificar se a resposta contém exec e web_smart_link válidos
       if (response.exec && response.data?.web_smart_link && response.data.web_smart_link.trim() !== '') {
-        // Redirecionar para o link do smartlink
+        // Redirecionar para o link assinado do clube
         window.location.href = response.data.web_smart_link;
       } else {
-        // Exibir erro se o smartlink não estiver disponível
+        // Exibir erro se o link não estiver disponível
         toast({
           title: "Erro",
           description: "Clube indisponível entre em contato com o suporte!",
@@ -74,7 +74,7 @@ const LandingPage = ({ linkLoja }: PointsStoreProps) => {
         });
       }
     } catch (error) {
-      console.error('Erro ao solicitar smartlink:', error);
+      console.error('Erro ao solicitar link do Clube Yellow:', error);
       toast({
         title: "Erro",
         description: "Clube indisponível entre em contato com o suporte!",
@@ -204,7 +204,7 @@ const LandingPage = ({ linkLoja }: PointsStoreProps) => {
               ) : (
                 <Button 
                   size="lg" 
-                  onClick={hadleStartAlloyal} 
+                  onClick={handleOpenClubeYellow} 
                   disabled={isLoadingSmartlink}
                   className="bg-purple-700 hover:bg-purple-800 text-white px-8 py-4 text-lg font-semibold"
                 >
@@ -263,7 +263,7 @@ const LandingPage = ({ linkLoja }: PointsStoreProps) => {
                     ) : (
                       <Button 
                         size="lg" 
-                        onClick={hadleStartAlloyal} 
+                        onClick={handleOpenClubeYellow} 
                         disabled={isLoadingSmartlink}
                         className="bg-purple-700 hover:bg-purple-800 text-white px-8 py-4 text-sm font-semibold"
                       >

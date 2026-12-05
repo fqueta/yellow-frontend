@@ -110,10 +110,10 @@ export const useApiOptions = () => {
   };
 
   /**
-   * Busca opções com tags 'alloyal' e 'link'
+   * Busca opções com tags 'clube_yellow' e 'link'
    */
   const getApiConfigOptions = () => {
-    return getOptionsByTags(['alloyal', 'link']);
+    return getOptionsByTags(['clube_yellow', 'link']);
   };
 
   useEffect(() => {

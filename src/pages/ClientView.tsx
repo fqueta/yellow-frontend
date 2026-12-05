@@ -1,11 +1,12 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Mail, Phone, MapPin, User, Building, Calendar, GraduationCap, Briefcase, FileText, DollarSign, Edit } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, MapPin, User, Building, Calendar, GraduationCap, Briefcase, FileText, Edit, RefreshCw, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useClientById } from '@/hooks/clients';
-import { ClientRecord } from '@/types/clients';
+import { useClubeYellowStatus } from '@/hooks/useClubeYellowStatus';
+import { ClientRecord, ClubeYellowStatus } from '@/types/clients';
 import { phoneApplyMask } from '@/lib/masks/phone-apply-mask';
 import PointsExtractContent from '@/components/loja/PointsExtractContent';
 
@@ -24,6 +25,16 @@ export default function ClientView() {
   const client0: ClientRecord | null = clientResponse && !Array.isArray(clientResponse) ? clientResponse : null;
   const client: ClientRecord | null = client0?.data || null;
   const link_admin:string = 'admin';
+  // Situação ao vivo do cliente no Clube Yellow Antena+
+  const {
+    status: clubeYellowStatus,
+    isLoading: isLoadingClubeYellow,
+    error: clubeYellowError,
+    refetch: refetchClubeYellow,
+    openClube,
+    isOpeningClube,
+    linkError: clubeYellowLinkError,
+  } = useClubeYellowStatus(client?.id);
   // Log para debug em desenvolvimento
   if (process.env.NODE_ENV === 'development') {
     console.log('Client data:', client);
@@ -53,6 +64,95 @@ export default function ClientView() {
     } catch {
       return dateString;
     }
+  };
+
+  /**
+   * Formata data e hora para exibição no formato brasileiro
+   */
+  const formatDateTime = (dateString?: string | null) => {
+    if (!dateString) return 'Não informado';
+    try {
+      return new Date(dateString).toLocaleString('pt-BR');
+    } catch {
+      return dateString;
+    }
+  };
+
+  /**
+   * Rótulo amigável da última ação enviada ao Clube Yellow
+   */
+  const acaoClubeLabel = (acao?: string) => {
+    switch (acao) {
+      case 'bloquear':
+        return 'Bloqueio';
+      case 'desbloquear':
+        return 'Desbloqueio';
+      case 'cancelar':
+        return 'Cancelamento';
+      case 'consulta':
+        return 'Consulta à API';
+      default:
+        return 'Sincronização';
+    }
+  };
+
+  /**
+   * Rótulo amigável do estado da vida no clube
+   */
+  const estadoClubeLabel = (estado?: string | null) => {
+    switch (estado) {
+      case 'ativa':
+        return 'Ativo';
+      case 'bloqueada':
+        return 'Bloqueado';
+      case 'cancelada':
+        return 'Cancelado';
+      default:
+        return estado || 'Não informado';
+    }
+  };
+
+  /**
+   * Badge de situação do clube conforme resposta da API
+   */
+  const clubeYellowBadge = (status: ClubeYellowStatus | null) => {
+    if (!status) return { label: 'Indisponível', variant: 'outline' as const };
+    if (!status.existe) return { label: 'Não cadastrado', variant: 'outline' as const };
+
+    switch (status.estado) {
+      case 'ativa':
+        return { label: 'Ativo', variant: 'default' as const };
+      case 'bloqueada':
+        return { label: 'Bloqueado', variant: 'secondary' as const };
+      case 'cancelada':
+        return { label: 'Cancelado', variant: 'destructive' as const };
+      default:
+        return { label: estadoClubeLabel(status.estado), variant: 'secondary' as const };
+    }
+  };
+
+  /**
+   * Nomes das coberturas ativas retornadas pelo clube
+   */
+  const coberturasClube = (coberturas?: Record<string, boolean> | null) => {
+    const labels: Record<string, string> = {
+      rede: 'Rede',
+      clube: 'Clube',
+      seguros: 'Seguros',
+      telemedicina: 'Telemedicina',
+    };
+    return Object.entries(coberturas ?? {})
+      .filter(([, ativo]) => ativo)
+      .map(([chave]) => labels[chave] ?? chave);
+  };
+
+  /**
+   * Rótulo do ambiente da API de Vidas
+   */
+  const ambienteClubeLabel = (ambiente?: string | null) => {
+    if (ambiente === 'teste') return 'Teste';
+    if (ambiente === 'producao') return 'Produção';
+    return ambiente || 'Não informado';
   };
 
   /**
@@ -513,76 +613,138 @@ export default function ClientView() {
           </Card>
         )}
 
-        {/* Integração Alloyal */}
-        {client.is_alloyal && (
+        {/* Integração Clube Yellow */}
+        {(client.tipo_pessoa === 'pf' || client.cpf) && (
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
               <CardTitle className="flex items-center">
                 <Building className="mr-2 h-5 w-5" />
-                Integração Clube
+                Clube Yellow Antena+
               </CardTitle>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  onClick={openClube}
+                  disabled={isOpeningClube || !client.cpf}
+                >
+                  <ExternalLink className={`mr-2 h-4 w-4 ${isOpeningClube ? 'animate-pulse' : ''}`} />
+                  Acessar clube
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={refetchClubeYellow}
+                  disabled={isLoadingClubeYellow}
+                >
+                  <RefreshCw className={`mr-2 h-4 w-4 ${isLoadingClubeYellow ? 'animate-spin' : ''}`} />
+                  Atualizar
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <label className="text-sm font-medium text-muted-foreground">ID</label>
-                <p className="text-sm">{client.is_alloyal.id}</p>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Situação</label>
+                <label className="text-sm font-medium text-muted-foreground">Situação no clube</label>
                 <div className="text-sm">
-                  <Badge variant={client.is_alloyal.active ? 'default' : 'destructive'}>
-                    {client.is_alloyal.active ? 'Ativado' : 'Desativado'}
-                  </Badge>
+                  {isLoadingClubeYellow && !clubeYellowStatus ? (
+                    <Badge variant="outline">Consultando...</Badge>
+                  ) : (
+                    <Badge variant={clubeYellowBadge(clubeYellowStatus).variant}>
+                      {clubeYellowBadge(clubeYellowStatus).label}
+                    </Badge>
+                  )}
                 </div>
               </div>
 
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">ID da Empresa</label>
-                <p className="text-sm">{client.is_alloyal.business_id}</p>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Data de Ativação</label>
-                <p className="text-sm">{formatDate(client.is_alloyal.activated_at)}</p>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Email</label>
-                <p className="text-sm flex items-center">
-                  <Mail className="mr-2 h-4 w-4" />
-                  {client.is_alloyal.email}
+              {clubeYellowStatus && !clubeYellowStatus.existe && (
+                <p className="text-sm text-muted-foreground">
+                  Este CPF ainda não está cadastrado no Clube Yellow Antena+.
                 </p>
-              </div>
+              )}
 
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">CPF</label>
-                <p className="text-sm">{formatCPF(client.is_alloyal.cpf)}</p>
-              </div>
-              {client.points !== undefined && (
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">Saldo de Pontos</label>
-                  <p className="text-sm flex items-center">
-                    <DollarSign className="mr-2 h-4 w-4" />
-                    {client.points}
+              {clubeYellowStatus?.existe && (
+                <>
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Estado</label>
+                    <p className="text-sm">{estadoClubeLabel(clubeYellowStatus.estado)}</p>
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Plano</label>
+                    <p className="text-sm">{clubeYellowStatus.plano || 'Não informado'}</p>
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Nome no clube</label>
+                    <p className="text-sm">{clubeYellowStatus.nome || 'Não informado'}</p>
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Membro desde</label>
+                    <p className="text-sm">
+                      {clubeYellowStatus.entrou_em ? formatDate(clubeYellowStatus.entrou_em) : 'Não informado'}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Coberturas</label>
+                    <div className="flex flex-wrap gap-1">
+                      {coberturasClube(clubeYellowStatus.coberturas).length > 0 ? (
+                        coberturasClube(clubeYellowStatus.coberturas).map((cobertura) => (
+                          <Badge key={cobertura} variant="secondary">{cobertura}</Badge>
+                        ))
+                      ) : (
+                        <span className="text-sm text-muted-foreground">Nenhuma cobertura ativa</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Clube adicional</label>
+                    <p className="text-sm">{clubeYellowStatus.clube_adicional ? 'Sim' : 'Não'}</p>
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Ambiente</label>
+                    <p className="text-sm">{ambienteClubeLabel(clubeYellowStatus.ambiente)}</p>
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Parceiro</label>
+                    <p className="text-sm">{clubeYellowStatus.parceiro || 'Não informado'}</p>
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Última consulta</label>
+                    <p className="text-sm">{formatDateTime(clubeYellowStatus.at)}</p>
+                  </div>
+                </>
+              )}
+
+              {clubeYellowError && (
+                <p className="text-sm text-destructive">{clubeYellowError}</p>
+              )}
+
+              {clubeYellowLinkError && (
+                <p className="text-sm text-destructive">{clubeYellowLinkError}</p>
+              )}
+
+              {!isLoadingClubeYellow && !clubeYellowStatus && !clubeYellowError && client.cpf && (
+                <p className="text-sm text-muted-foreground">
+                  Clique em Atualizar para consultar a situação no clube.
+                </p>
+              )}
+
+              {client.clube_yellow && (
+                <div className="pt-3 border-t">
+                  <label className="text-sm font-medium text-muted-foreground">Última sincronização local</label>
+                  <p className="text-sm">
+                    {acaoClubeLabel(client.clube_yellow.acao)} em {formatDateTime(client.clube_yellow.at)}
                   </p>
                 </div>
               )}
-
-              {client.is_alloyal?.wallet && (
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">Saldo da Carteira</label>
-                  <p className="text-sm flex items-center">
-                    <DollarSign className="mr-2 h-4 w-4" />
-                    R$ {client.is_alloyal.wallet.balance.toFixed(2)}
-                  </p>
-                </div>
-              )}
-              {/* <div className="pt-3 border-t border-gray-200">
-                <Button className="w-full" variant="outline">
-                  Gerenciar Integração
-                </Button>
-              </div> */}
             </CardContent>
           </Card>
         )}

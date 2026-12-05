@@ -17,31 +17,52 @@ export interface ClientConfig {
   observacoes?: string | null;
 }
 
-export interface AlloyalIntegration {
-  id: number;
-  active: boolean;
-  business_id: number;
-  activated_at: string;
-  email: string;
-  cpf: string;
-  name: string;
-  cellphone?: string;
-  custom_field_1?: string | null;
-  custom_field_2?: string | null;
-  custom_field_3?: string | null;
-  custom_field_4?: string | null;
-  custom_field_5?: string | null;
-  custom_field_6?: string | null;
-  custom_field_7?: string | null;
-  custom_field_8?: string | null;
-  default_auth_flow?: boolean;
-  tags?: any[];
-  telemedicine?: boolean;
-  user_tags?: any;
-  wallet?: {
-    id: string;
-    balance: number;
-  };
+export interface ClubeYellowSync {
+  exec: boolean;
+  status?: number | null;
+  message?: string | null;
+  acao?: 'sync' | 'bloquear' | 'desbloquear' | 'cancelar' | 'consulta' | string;
+  ambiente?: string | null;
+  at?: string | null;
+  existe?: boolean;
+  ativo?: boolean;
+  estado?: string | null;
+  plano?: string | null;
+  clube_adicional?: boolean | null;
+}
+
+export interface ClubeYellowStatus {
+  exec?: boolean;
+  existe: boolean;
+  ativo: boolean;
+  estado?: string | null;
+  nome?: string | null;
+  plano?: string | null;
+  clube_adicional?: boolean | null;
+  coberturas?: Record<string, boolean> | null;
+  telemedicina_status?: string | null;
+  entrou_em?: string | null;
+  parceiro?: string | null;
+  ambiente?: string | null;
+  at?: string | null;
+  acao?: string | null;
+  message?: string | null;
+  status?: number | null;
+}
+
+export interface ClubeYellowStatusResponse {
+  exec: boolean;
+  clube_yellow?: ClubeYellowStatus | null;
+  message?: string;
+}
+
+export interface ClubeYellowLinkResponse {
+  exec: boolean;
+  data?: {
+    web_smart_link?: string;
+  } | null;
+  message?: string;
+  details?: string | null;
 }
 
 export interface ClientRecord {
@@ -59,7 +80,7 @@ export interface ClientRecord {
   autor_name?: string | null;
   created_at?: string;
   updated_at?: string;
-  is_alloyal?: AlloyalIntegration | null;
+  clube_yellow?: ClubeYellowSync | null;
   points?: number;
   email_verified_at?: string | null;
   verificado?: "s" | "n";
